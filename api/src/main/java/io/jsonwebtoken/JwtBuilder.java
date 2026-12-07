@@ -460,8 +460,9 @@ public interface JwtBuilder extends ClaimsMutator<JwtBuilder> {
     JwtBuilder addClaims(Map<String, ?> claims);
 
     /**
-     * Sets a JWT claim, overwriting any existing claim with the same name. A {@code null} or empty
-     * value will remove the claim entirely. This is a convenience alias for:
+     * Sets a JWT claim, overwriting any existing claim with the same name. A {@code null} value removes the claim.
+     * An empty value removes a standard claim, but is retained as the value of a custom claim.
+     * This is a convenience alias for:
      * <blockquote><pre>
      * {@link #claims()}.{@link MapMutator#add(Object, Object) add(name, value)}.{@link BuilderClaims#and() and()}</pre></blockquote>
      *
@@ -474,8 +475,8 @@ public interface JwtBuilder extends ClaimsMutator<JwtBuilder> {
 
     /**
      * Adds all given name/value pairs to the JSON Claims in the payload, overwriting any existing claims
-     * with the same names.  If any name has a {@code null} or empty value, that claim will be removed from the
-     * Claims.  This is a convenience alias for:
+     * with the same names. A {@code null} value removes the corresponding claim. An empty value removes a standard
+     * claim, but is retained as the value of a custom claim. This is a convenience alias for:
      * <blockquote><pre>
      * {@link #claims()}.{@link MapMutator#add(Map) add(claims)}.{@link BuilderClaims#and() and()}</pre></blockquote>
      *
