@@ -23,6 +23,7 @@ import io.jsonwebtoken.JwtParserBuilder;
 import io.jsonwebtoken.Jwts;
 import io.jsonwebtoken.Locator;
 import io.jsonwebtoken.SigningKeyResolver;
+import io.jsonwebtoken.impl.compression.DecompressionLimit;
 import io.jsonwebtoken.impl.io.DelegateStringDecoder;
 import io.jsonwebtoken.impl.io.StandardCompressionAlgorithms;
 import io.jsonwebtoken.impl.lang.DefaultNestedCollection;
@@ -80,6 +81,8 @@ public class DefaultJwtParserBuilder implements JwtParserBuilder {
 
     private boolean unsecuredDecompression = false;
 
+    private DecompressionLimit decompressionLimit = DecompressionLimit.DEFAULT;
+
     private Locator<? extends Key> keyLocator;
 
     @SuppressWarnings("deprecation") //TODO: remove for 1.0
@@ -121,6 +124,12 @@ public class DefaultJwtParserBuilder implements JwtParserBuilder {
     @Override
     public JwtParserBuilder unsecuredDecompression() {
         this.unsecuredDecompression = true;
+        return this;
+    }
+
+    @Override
+    public JwtParserBuilder maxDecompressedSize(long maxBytes) throws IllegalArgumentException {
+        this.decompressionLimit = DecompressionLimit.of(maxBytes);
         return this;
     }
 
@@ -413,6 +422,7 @@ public class DefaultJwtParserBuilder implements JwtParserBuilder {
                 signingKeyResolver,
                 unsecured,
                 unsecuredDecompression,
+                decompressionLimit,
                 keyLocator,
                 clock,
                 critical,

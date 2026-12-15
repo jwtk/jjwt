@@ -15,6 +15,7 @@
  */
 package io.jsonwebtoken.impl.io
 
+import io.jsonwebtoken.CompressionException
 import io.jsonwebtoken.impl.lang.Bytes
 import org.junit.Test
 
@@ -23,6 +24,23 @@ import java.util.concurrent.Callable
 import static org.junit.Assert.*
 
 class StreamsTest {
+
+    @Test
+    void runDoesNotWrapCompressionException() {
+        def ex = new CompressionException('foo')
+        def c = new Callable() {
+            @Override
+            Object call() throws Exception {
+                throw ex
+            }
+        }
+        try {
+            Streams.run(c, 'bar')
+            fail()
+        } catch (CompressionException expected) {
+            assertSame ex, expected
+        }
+    }
 
     @Test
     void runWrapsExceptionAsRuntimeIOException() {

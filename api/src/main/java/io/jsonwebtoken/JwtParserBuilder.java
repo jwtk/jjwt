@@ -97,6 +97,27 @@ public interface JwtParserBuilder extends Builder<JwtParser> {
     JwtParserBuilder unsecuredDecompression();
 
     /**
+     * Sets the maximum number of bytes a compressed JWT payload may decompress to. Parsing a JWT with a 'zip'
+     * (Compression) header whose payload decompresses to more bytes throws a {@link CompressionException}.
+     *
+     * <p>A small, highly compressed payload can expand to a very large size when decompressed. For example, a JWE
+     * can be created by anyone that knows the recipient's public key, and it is decompressed after it is decrypted.
+     * Limiting the decompressed size helps mitigate such Denial of Service attacks.</p>
+     *
+     * <p>If this method is not called, the maximum is the larger of 250 KiB (256,000 bytes) or 10 times the size of
+     * the compressed payload. A value of {@code 0} disables the limit entirely, which is not recommended when
+     * parsing JWTs from untrusted parties.</p>
+     *
+     * @param maxBytes the maximum number of bytes a compressed payload may decompress to, or {@code 0} for no limit.
+     * @return the builder for method chaining.
+     * @throws IllegalArgumentException if {@code maxBytes} is negative.
+     * @see <a href="https://www.usenix.org/system/files/conference/usenixsecurity15/sec15-paper-pellegrino.pdf">In the
+     * Compression Hornet’s Nest: A Security Study of Data Compression in Network Services</a>
+     * @since 0.14.0
+     */
+    JwtParserBuilder maxDecompressedSize(long maxBytes) throws IllegalArgumentException;
+
+    /**
      * Configures the {@link ProtectedHeader} parameter names used in JWT extensions supported by the application. If
      * the parser encounters a Protected JWT that {@link ProtectedHeader#getCritical() requires} extensions, and
      * those extensions' header names are not specified via this method, the parser will reject that JWT.

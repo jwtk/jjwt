@@ -15,6 +15,7 @@
  */
 package io.jsonwebtoken.impl.io;
 
+import io.jsonwebtoken.CompressionException;
 import io.jsonwebtoken.impl.lang.Bytes;
 import io.jsonwebtoken.lang.Assert;
 import io.jsonwebtoken.lang.Objects;
@@ -161,6 +162,8 @@ public class Streams {
         Assert.hasText(ioExMsg, "IO Exception Message cannot be null or empty.");
         try {
             return c.call();
+        } catch (CompressionException e) {
+            throw e;
         } catch (Throwable t) {
             String msg = "IO failure: " + ioExMsg;
             if (!msg.endsWith(".")) {

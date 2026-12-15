@@ -38,6 +38,7 @@ import io.jsonwebtoken.PrematureJwtException;
 import io.jsonwebtoken.ProtectedHeader;
 import io.jsonwebtoken.SigningKeyResolver;
 import io.jsonwebtoken.UnsupportedJwtException;
+import io.jsonwebtoken.impl.compression.DecompressionLimit;
 import io.jsonwebtoken.impl.io.AbstractParser;
 import io.jsonwebtoken.impl.io.BytesInputStream;
 import io.jsonwebtoken.impl.io.CharSequenceReader;
@@ -212,12 +213,15 @@ public class DefaultJwtParser extends AbstractParser<Jwt<?, ?>> implements JwtPa
 
     private final long allowedClockSkewMillis;
 
+    private final DecompressionLimit decompressionLimit;
+
     //SigningKeyResolver will be removed for 1.0:
     @SuppressWarnings("deprecation")
     DefaultJwtParser(Provider provider,
                      SigningKeyResolver signingKeyResolver,
                      boolean unsecured,
                      boolean unsecuredDecompression,
+                     DecompressionLimit decompressionLimit,
                      Locator<? extends Key> keyLocator,
                      Clock clock,
                      Set<String> critical,
@@ -233,6 +237,7 @@ public class DefaultJwtParser extends AbstractParser<Jwt<?, ?>> implements JwtPa
         this.provider = provider;
         this.unsecured = unsecured;
         this.unsecuredDecompression = unsecuredDecompression;
+        this.decompressionLimit = Assert.notNull(decompressionLimit, "DecompressionLimit cannot be null.");
         this.signingKeyResolver = signingKeyResolver;
         this.keyLocator = Assert.notNull(keyLocator, "Key Locator cannot be null.");
         this.clock = Assert.notNull(clock, "Clock cannot be null.");
@@ -589,7 +594,7 @@ public class DefaultJwtParser extends AbstractParser<Jwt<?, ?>> implements JwtPa
                     throw new UnsupportedJwtException(msg);
                 }
             }
-            payload = payload.decompress(compressionAlgorithm);
+            payload = payload.decompress(compressionAlgorithm, this.decompressionLimit);
         }
 
         Claims claims = null;

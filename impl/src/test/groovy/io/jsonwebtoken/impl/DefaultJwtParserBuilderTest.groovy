@@ -153,6 +153,18 @@ class DefaultJwtParserBuilderTest {
     }
 
     @Test
+    void testMaxDecompressedSize() {
+        assertSame builder, builder.maxDecompressedSize(0)
+        assertSame builder, builder.maxDecompressedSize(1)
+        builder.build()
+    }
+
+    @Test(expected = IllegalArgumentException)
+    void testNegativeMaxDecompressedSize() {
+        builder.maxDecompressedSize(-1)
+    }
+
+    @Test
     void testMaxAllowedClockSkewSeconds() {
         long max = Long.MAX_VALUE / 1000 as long
         builder.setAllowedClockSkewSeconds(max) // no exception should be thrown

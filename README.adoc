@@ -2778,7 +2778,8 @@ code examples of how to implement a Key `Locator` using the `Keys.builder` techn
 
 If a JWE is compressed using the `DEF` (https://www.rfc-editor.org/rfc/rfc1951[DEFLATE]) or `GZIP`
 (https://www.rfc-editor.org/rfc/rfc1952.html[GZIP]) compression algorithms, it will automatically be decompressed
-after decryption, and there is nothing you need to configure.
+after decryption, and there is nothing you need to configure. The decompressed size is limited by default; see
+<<compression-limit,Decompression Limit>> if your application needs larger payloads.
 
 If, however, a custom compression algorithm was used to compress the JWE, you will need to tell the
 `JwtParserBuilder` how to resolve your `CompressionAlgorithm` to decompress the JWT.
@@ -3218,6 +3219,31 @@ Jwts.builder()
 If you use any of the algorithm constants in the `Jwts.ZIP` class, that's it, you're done.  You don't have to
 do anything during parsing or configure the `JwtParserBuilder` for compression - JJWT will automatically decompress
 the payload as expected.
+
++++<a name="compression-limit">++++++</a>+++
+
+=== Decompression Limit
+
+A small, highly compressed payload can expand to a very large size when decompressed. For example, anyone that knows
+a recipient's public key can create a JWE for that recipient, and the JWE payload is decompressed after it is
+decrypted. To help mitigate such Denial of Service attacks, the `JwtParser` limits the size of decompressed payloads.
+
+By default, a payload may decompress to the larger of 250 KiB (256,000 bytes) or 10 times its compressed size.
+Parsing a JWT whose payload decompresses to more bytes throws a `CompressionException`.
+
+If your application needs a different limit, you may configure the maximum number of decompressed bytes with the
+``JwtParserBuilder``'s `maxDecompressedSize` method.  For example:
+
+[,java]
+----
+Jwts.parser()
+
+    .maxDecompressedSize(5 * 1024 * 1024) // 5 MiB
+
+    // .. etc ...
+----
+
+A value of `0` disables the limit entirely, which is not recommended when parsing JWTs from untrusted parties.
 
 +++<a name="compression-custom">++++++</a>+++
 

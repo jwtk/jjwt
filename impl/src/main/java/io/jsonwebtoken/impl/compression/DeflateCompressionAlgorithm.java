@@ -72,11 +72,32 @@ public class DeflateCompressionAlgorithm extends AbstractCompressionAlgorithm {
      */
     // package protected on purpose
     byte[] doDecompressBackCompat(byte[] compressed) throws IOException {
+        return doDecompressBackCompat(compressed, Long.MAX_VALUE);
+    }
+
+    /**
+     * Same as {@link #doDecompressBackCompat(byte[])}, failing with a {@link io.jsonwebtoken.CompressionException} if
+     * more than {@code maxSize} bytes would be produced.
+     *
+     * @param compressed the compressed byte array
+     * @param maxSize    the maximum number of decompressed bytes
+     * @return decompressed bytes
+     * @throws IOException if unable to decompress using the 0.10.6 and earlier logic
+     * @since 0.14.0
+     */
+    // package protected on purpose
+    byte[] doDecompressBackCompat(byte[] compressed, final long maxSize) throws IOException {
         InflaterOutputStream inflaterOutputStream = null;
         ByteArrayOutputStream decompressedOutputStream = null;
 
         try {
-            decompressedOutputStream = new ByteArrayOutputStream();
+            decompressedOutputStream = new ByteArrayOutputStream() {
+                @Override
+                public synchronized void write(byte[] b, int off, int len) { // InflaterOutputStream only calls this
+                    if ((long) count + len > maxSize) throw DecompressionLimit.exceeded(maxSize);
+                    super.write(b, off, len);
+                }
+            };
             inflaterOutputStream = new InflaterOutputStream(decompressedOutputStream);
             inflaterOutputStream.write(compressed);
             inflaterOutputStream.flush();
