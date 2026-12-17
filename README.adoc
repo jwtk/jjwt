@@ -1541,6 +1541,9 @@ guarantee deterministic behavior.
 If you used JJWT to compress a JWT and you used a custom compression algorithm, you will need to tell the
 `JwtParserBuilder` how to resolve your `CompressionAlgorithm` to decompress the JWT.
 
+The decompressed size is limited by default; see <<compression-limit,Decompression Limit>> if your application
+needs larger payloads.
+
 Please see the <<compression,Compression>> section below to see how to decompress JWTs during parsing.
 
 +++<a name="jws">++++++</a>+++
@@ -2005,6 +2008,9 @@ parsing JWSs or JWEs.
 
 If you used JJWT to compress a JWS and you used a custom compression algorithm, you will need to tell the
 `JwtParserBuilder` how to resolve your `CompressionAlgorithm` to decompress the JWT.
+
+The decompressed size is limited by default; see <<compression-limit,Decompression Limit>> if your application
+needs larger payloads.
 
 Please see the <<compression,Compression>> section below to see how to decompress JWTs during parsing.
 
@@ -2778,7 +2784,8 @@ code examples of how to implement a Key `Locator` using the `Keys.builder` techn
 
 If a JWE is compressed using the `DEF` (https://www.rfc-editor.org/rfc/rfc1951[DEFLATE]) or `GZIP`
 (https://www.rfc-editor.org/rfc/rfc1952.html[GZIP]) compression algorithms, it will automatically be decompressed
-after decryption, and there is nothing you need to configure.
+after decryption, and there is nothing you need to configure. The decompressed size is limited by default; see
+<<compression-limit,Decompression Limit>> if your application needs larger payloads.
 
 If, however, a custom compression algorithm was used to compress the JWE, you will need to tell the
 `JwtParserBuilder` how to resolve your `CompressionAlgorithm` to decompress the JWT.
@@ -3217,7 +3224,37 @@ Jwts.builder()
 
 If you use any of the algorithm constants in the `Jwts.ZIP` class, that's it, you're done.  You don't have to
 do anything during parsing or configure the `JwtParserBuilder` for compression - JJWT will automatically decompress
-the payload as expected.
+the payload as expected, up to the <<compression-limit,Decompression Limit>>.
+
++++<a name="compression-limit">++++++</a>+++
+
+=== Decompression Limit
+
+A small, highly compressed payload can expand to a very large size when decompressed. For example, anyone that knows
+a recipient's public key can create a JWE for that recipient, and the JWE payload is decompressed after it is
+decrypted. To help mitigate such Denial of Service attacks, the `JwtParser` limits the size of decompressed payloads.
+
+By default, a payload may decompress to the larger of 250 KiB (256,000 bytes) or 10 times its compressed size.
+Parsing a JWT whose payload decompresses to more bytes throws a `CompressionException`.
+
+The limit applies to every compressed JWS, JWE and (if enabled via `unsecuredDecompression()`) unprotected JWT, and
+to every compression algorithm, including <<compression-custom,custom compression algorithms>>. Decompressed bytes
+are counted as they are read, so an oversized payload is rejected as soon as the limit is exceeded, without first
+decompressing the entire payload.
+
+If your application needs a different limit, you may configure the maximum number of decompressed bytes with the
+``JwtParserBuilder``'s `maxDecompressedSize` method.  For example:
+
+[,java]
+----
+Jwts.parser()
+
+    .maxDecompressedSize(5 * 1024 * 1024) // 5 MiB
+
+    // .. etc ...
+----
+
+A value of `0` disables the limit entirely, which is not recommended when parsing JWTs from untrusted parties.
 
 +++<a name="compression-custom">++++++</a>+++
 
@@ -3266,7 +3303,8 @@ algorithms (which already includes all of the `Jwts.ZIP` algorithms by default).
 
 The parser will then automatically check to see if the JWT `zip` header has been set to see if a compression
 algorithm has been used to compress the JWT.  If set, the parser will automatically look up your
-`CompressionAlgorithm` by its `getId()` value, and use it to decompress the JWT.
+`CompressionAlgorithm` by its `getId()` value, and use it to decompress the JWT.  The
+<<compression-limit,Decompression Limit>> applies to custom compression algorithms as well.
 
 +++<a name="json">++++++</a>+++
 

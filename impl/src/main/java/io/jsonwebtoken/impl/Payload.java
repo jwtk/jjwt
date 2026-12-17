@@ -16,8 +16,8 @@
 package io.jsonwebtoken.impl;
 
 import io.jsonwebtoken.Claims;
-import io.jsonwebtoken.CompressionCodec;
 import io.jsonwebtoken.Jwts;
+import io.jsonwebtoken.impl.compression.DecompressionLimit;
 import io.jsonwebtoken.impl.io.Streams;
 import io.jsonwebtoken.impl.lang.Bytes;
 import io.jsonwebtoken.io.CompressionAlgorithm;
@@ -121,16 +121,16 @@ class Payload {
         return this.zip != null ? zip.compress(out) : out;
     }
 
-    public Payload decompress(CompressionAlgorithm alg) {
+    public Payload decompress(CompressionAlgorithm alg, DecompressionLimit limit) {
         Assert.notNull(alg, "CompressionAlgorithm cannot be null.");
+        Assert.notNull(limit, "DecompressionLimit cannot be null.");
         Payload payload = this;
         if (!isString() && isConsumable()) {
             if (alg.equals(Jwts.ZIP.DEF) && !Bytes.isEmpty(this.bytes)) { // backwards compatibility
-                byte[] data = ((CompressionCodec) alg).decompress(this.bytes);
+                byte[] data = limit.decompress(alg, this.bytes);
                 payload = new Payload(claims, string, data, null, getContentType());
             } else {
-                InputStream in = toInputStream();
-                in = alg.decompress(in);
+                InputStream in = limit.decompress(alg, toInputStream());
                 payload = new Payload(claims, string, bytes, in, getContentType());
             }
             payload.setClaimsExpected(claimsExpected);
