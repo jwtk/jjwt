@@ -15,7 +15,10 @@
  */
 package io.jsonwebtoken.impl
 
+import io.jsonwebtoken.CompressionCodec
+import io.jsonwebtoken.CompressionCodecResolver
 import io.jsonwebtoken.CompressionException
+import io.jsonwebtoken.Header
 import io.jsonwebtoken.Jwts
 import io.jsonwebtoken.io.CompressionAlgorithm
 import org.junit.Test
@@ -72,6 +75,64 @@ class DefaultJwtParserDecompressionLimitTest {
         def key = Jwts.SIG.HS256.key().build()
         String jws = Jwts.builder().content(new byte[8 * MIB]).compressWith(Jwts.ZIP.GZIP).signWith(key).compact()
         assertExceeded { Jwts.parser().verifyWith(key).build().parseSignedContent(jws) }
+    }
+
+    @Test
+    void testJwsClaimsDecompressionBombRejectedByDefault() {
+        def key = Jwts.SIG.HS256.key().build()
+        for (CompressionAlgorithm alg : ALGS) {
+            String jws = Jwts.builder().claim('data', 'a' * MIB).compressWith(alg).signWith(key).compact()
+            assertExceeded { Jwts.parser().verifyWith(key).build().parseSignedClaims(jws) }
+        }
+    }
+
+    @Test
+    void testUnsecuredDecompressionBombRejectedByDefault() {
+        for (CompressionAlgorithm alg : ALGS) {
+            String jwt = Jwts.builder().content(new byte[8 * MIB]).compressWith(alg).compact()
+            assertExceeded { Jwts.parser().unsecured().unsecuredDecompression().build().parse(jwt) }
+        }
+    }
+
+    @Test
+    void testCustomCompressionAlgorithmDecompressionBombRejectedByDefault() {
+        CompressionAlgorithm custom = new CompressionAlgorithm() {
+            @Override
+            String getId() {
+                return 'CUSTOM'
+            }
+
+            @Override
+            OutputStream compress(OutputStream out) {
+                return Jwts.ZIP.GZIP.compress(out)
+            }
+
+            @Override
+            InputStream decompress(InputStream inputStream) {
+                return Jwts.ZIP.GZIP.decompress(inputStream)
+            }
+        }
+        String jwe = jwe(new byte[8 * MIB], custom)
+        assertExceeded {
+            Jwts.parser().decryptWith(PAIR.getPrivate()).zip().add(custom).and().build().parseEncryptedContent(jwe)
+        }
+    }
+
+    @Test
+    void testCompressionCodecResolverDecompressionBombRejectedByDefault() {
+        for (CompressionAlgorithm alg : ALGS) {
+            String jwe = jwe(new byte[8 * MIB], alg)
+            CompressionCodecResolver resolver = new CompressionCodecResolver() {
+                @Override
+                CompressionCodec resolveCompressionCodec(Header header) throws CompressionException {
+                    return (CompressionCodec) alg
+                }
+            }
+            assertExceeded {
+                Jwts.parser().decryptWith(PAIR.getPrivate()).setCompressionCodecResolver(resolver).build()
+                        .parseEncryptedContent(jwe)
+            }
+        }
     }
 
     @Test
