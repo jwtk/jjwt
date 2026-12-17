@@ -485,4 +485,76 @@ class DefaultJwtParserBuilderTest {
         }
     }
 
+    private static String[] parts(String jwt) { jwt.split('\\.') }
+
+    @Test
+    void testStrictBase64UrlRejectsIllegalCharactersInJwsComponents() {
+        def key = Jwts.SIG.HS256.key().build()
+        String jws = Jwts.builder().subject('joe').signWith(key).compact()
+        String[] p = parts(jws)
+
+        // The default decoder is lenient (unchanged behavior). Only the signature component can be 'dirtied' without
+        // breaking verification, because the signature covers the exact header and payload text:
+        def lenient = Jwts.parser().verifyWith(key).build()
+        assertEquals 'joe', lenient.parseSignedClaims("${p[0]}.${p[1]}.{${p[2]}]").getPayload().getSubject()
+
+        def strict = Jwts.parser().verifyWith(key).strictBase64Url().build()
+        assertEquals 'joe', strict.parseSignedClaims(jws).getPayload().getSubject() // well-formed still works
+
+        for (String bad : ["${p[0]}.${p[1]}.{${p[2]}", "${p[0]}.${p[1]}.${p[2]}]",
+                           "{${p[0]}.${p[1]}.${p[2]}", "${p[0]}].${p[1]}.${p[2]}"]) {
+            try {
+                strict.parseSignedClaims(bad)
+                fail("expected MalformedJwtException for '${bad}'")
+            } catch (MalformedJwtException expected) {
+                assertTrue expected.message, expected.message.startsWith('Invalid Base64Url')
+            }
+        }
+    }
+
+    @Test
+    void testStrictBase64UrlRejectsIllegalCharactersInJweComponents() {
+        def pair = Jwts.SIG.RS256.keyPair().build()
+        String jwe = Jwts.builder().subject('joe')
+                .encryptWith(pair.public, Jwts.KEY.RSA_OAEP_256, Jwts.ENC.A128GCM).compact()
+        String[] p = parts(jwe)
+        assertEquals 5, p.length
+
+        def strict = Jwts.parser().decryptWith(pair.private).strictBase64Url().build()
+        assertEquals 'joe', strict.parseEncryptedClaims(jwe).getPayload().getSubject()
+
+        for (int i = 0; i < p.length; i++) {
+            if (!p[i]) continue
+            String[] copy = p.clone()
+            copy[i] = '{' + copy[i]
+            try {
+                strict.parseEncryptedClaims(copy.join('.'))
+                fail("expected MalformedJwtException for JWE component ${i}")
+            } catch (MalformedJwtException expected) {
+            }
+        }
+    }
+
+    @Test
+    void testStrictBase64UrlAndB64UrlLastCallWins() {
+        def key = Jwts.SIG.HS256.key().build()
+        String jws = Jwts.builder().subject('joe').signWith(key).compact()
+        String[] p = parts(jws)
+        String dirty = "${p[0]}.${p[1]}.{${p[2]}"
+
+        // custom lenient decoder after strict: lenient again
+        def lenientAgain = Jwts.parser().verifyWith(key).strictBase64Url()
+                .b64Url(new io.jsonwebtoken.impl.io.DelegateStringDecoder(Decoders.BASE64URL)).build()
+        assertEquals 'joe', lenientAgain.parseSignedClaims(dirty).getPayload().getSubject()
+
+        // strict after custom lenient: strict
+        def strictAgain = Jwts.parser().verifyWith(key)
+                .b64Url(new io.jsonwebtoken.impl.io.DelegateStringDecoder(Decoders.BASE64URL))
+                .strictBase64Url().build()
+        try {
+            strictAgain.parseSignedClaims(dirty)
+            fail()
+        } catch (MalformedJwtException expected) {
+        }
+    }
 }

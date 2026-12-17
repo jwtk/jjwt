@@ -36,6 +36,32 @@ public final class Decoders {
      */
     public static final Decoder<CharSequence, byte[]> BASE64URL = new ExceptionPropagatingDecoder<>(new Base64UrlDecoder());
 
+    /**
+     * Strict <a href="https://datatracker.ietf.org/doc/html/rfc4648#section-4">Base64</a> decoder that, as required
+     * by <a href="https://datatracker.ietf.org/doc/html/rfc4648#section-3.3">RFC 4648, Section 3.3</a>, rejects any
+     * input containing characters outside the Base64 alphabet (other than up to two trailing {@code =} padding
+     * characters), including leading, trailing, whitespace or line separator characters. Unlike {@link #BASE64},
+     * which ignores illegal characters at the beginning and end of its input, this decoder throws a
+     * {@link DecodingException}.
+     *
+     * @see #BASE64
+     * @since JJWT_RELEASE_VERSION
+     */
+    public static final Decoder<CharSequence, byte[]> BASE64_STRICT = new ExceptionPropagatingDecoder<>(new Base64Decoder(true));
+
+    /**
+     * Strict <a href="https://datatracker.ietf.org/doc/html/rfc4648#section-5">Base64Url</a> decoder that, as
+     * required by <a href="https://datatracker.ietf.org/doc/html/rfc4648#section-3.3">RFC 4648, Section 3.3</a>,
+     * rejects any input containing characters outside the Base64Url alphabet (other than up to two trailing
+     * {@code =} padding characters), including leading, trailing, whitespace or line separator characters. Unlike
+     * {@link #BASE64URL}, which ignores illegal characters at the beginning and end of its input, this decoder throws
+     * a {@link DecodingException}.
+     *
+     * @see #BASE64URL
+     * @since JJWT_RELEASE_VERSION
+     */
+    public static final Decoder<CharSequence, byte[]> BASE64URL_STRICT = new ExceptionPropagatingDecoder<>(new Base64UrlDecoder(true));
+
     private Decoders() { //prevent instantiation
     }
 }

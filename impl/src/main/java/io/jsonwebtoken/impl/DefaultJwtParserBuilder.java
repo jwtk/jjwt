@@ -149,6 +149,11 @@ public class DefaultJwtParserBuilder implements JwtParserBuilder {
     }
 
     @Override
+    public JwtParserBuilder strictBase64Url() {
+        return b64Url(new DelegateStringDecoder(Decoders.BASE64URL_STRICT));
+    }
+
+    @Override
     public JwtParserBuilder b64Url(Decoder<InputStream, InputStream> decoder) {
         Assert.notNull(decoder, "decoder cannot be null.");
         this.decoder = decoder;
