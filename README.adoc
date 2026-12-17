@@ -3675,6 +3675,34 @@ arrays are still obtained intact.
 Please see https://github.com/jwtk/jjwt/issues/518[JJWT Issue #518] and its referenced issues and links for more
 information.
 
++++<a name="base64-strict">++++++</a>+++
+
+===== Strict Base64Url Decoding
+
+If you would rather have the parser reject any token containing characters outside the Base64Url alphabet, as
+https://datatracker.ietf.org/doc/html/rfc4648#section-3.3[RFC 4648, Section 3.3] recommends, call the
+`JwtParserBuilder`'s `strictBase64Url()` method:
+
+[,java]
+----
+Jwt<?,?> jwt = Jwts.parser()
+
+    .strictBase64Url() // reject illegal Base64Url characters in every JWT component
+
+    // ... etc ...
+    .build()
+    .parse(compact);
+----
+
+This can be useful if the raw token is also consumed by another component with a stricter Base64Url parser, or if
+tokens are compared or de-duplicated as strings, because JJWT's default lenient decoding means that several different
+strings can decode to the same JWT.  A token with an illegal character in any component is rejected with a
+`MalformedJwtException`.
+
+This is a convenience for `b64Url(...)` with the `Decoders.BASE64URL_STRICT` decoder, which you can also use directly
+(along with `Decoders.BASE64_STRICT`) anywhere you need strict decoding.  It is not enabled by default to remain
+backwards compatible.
+
 +++<a name="base64-custom">++++++</a>+++
 
 === Custom Base64

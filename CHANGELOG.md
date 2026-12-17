@@ -4,6 +4,10 @@
 
 The first JJWT release that uses Java 8+ features.  This release is not strictly backwards compatible and will also not work with Java 7.
 
+#### Features
+
+- Adds an opt-in strict Base64Url mode: `JwtParserBuilder#strictBase64Url()` rejects any JWT component containing characters outside the Base64Url alphabet, and the new `Decoders.BASE64URL_STRICT` and `Decoders.BASE64_STRICT` decoders reject illegal characters instead of ignoring them at the beginning and end of the input. The default decoders are unchanged. See [Issue 875](https://github.com/jwtk/jjwt/issues/875).
+
 #### Backwards Compatibility Breaking Changes
 
 - The `io.jsonwebtoken.lang.Supplier` interface has been renamed and moved to `io.jsonwebtoken.security.ConfidentialValue` to avoid any potential risk of conflict or accidental use

@@ -26,4 +26,8 @@ class Base64UrlDecoder extends Base64Decoder {
     Base64UrlDecoder() {
         super(Base64.URL_SAFE);
     }
+
+    Base64UrlDecoder(boolean strict) {
+        super(strict ? Base64.URL_SAFE_STRICT : Base64.URL_SAFE);
+    }
 }

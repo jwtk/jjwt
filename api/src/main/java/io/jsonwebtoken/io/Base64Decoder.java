@@ -29,6 +29,10 @@ class Base64Decoder extends Base64Support implements Decoder<CharSequence, byte[
         super(Base64.DEFAULT);
     }
 
+    Base64Decoder(boolean strict) {
+        super(strict ? Base64.DEFAULT_STRICT : Base64.DEFAULT);
+    }
+
     Base64Decoder(Base64 base64) {
         super(base64);
     }

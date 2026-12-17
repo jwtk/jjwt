@@ -55,15 +55,19 @@ final class Base64 { //final and package-protected on purpose
         BASE64URL_IALPHABET['='] = 0;
     }
 
-    static final Base64 DEFAULT = new Base64(false);
-    static final Base64 URL_SAFE = new Base64(true);
+    static final Base64 DEFAULT = new Base64(false, false);
+    static final Base64 URL_SAFE = new Base64(true, false);
+    static final Base64 DEFAULT_STRICT = new Base64(false, true);
+    static final Base64 URL_SAFE_STRICT = new Base64(true, true);
 
     private final boolean urlsafe;
+    private final boolean strict;
     private final char[] ALPHABET;
     private final int[] IALPHABET;
 
-    private Base64(boolean urlsafe) {
+    private Base64(boolean urlsafe, boolean strict) {
         this.urlsafe = urlsafe;
+        this.strict = strict;
         this.ALPHABET = urlsafe ? BASE64URL_ALPHABET : BASE64_ALPHABET;
         this.IALPHABET = urlsafe ? BASE64URL_IALPHABET : BASE64_IALPHABET;
     }
@@ -214,6 +218,40 @@ final class Base64 { //final and package-protected on purpose
     }
     */
 
+    /**
+     * Asserts that the specified (non-empty) sequence contains <em>only</em> characters in the alphabet, optionally
+     * followed by at most two trailing '=' padding characters, as required by
+     * <a href="https://datatracker.ietf.org/doc/html/rfc4648#section-3.3">RFC 4648, Section 3.3</a>.  Leading,
+     * trailing or embedded illegal characters (including whitespace and line separators) are rejected.
+     *
+     * @param seq the sequence to check
+     * @throws DecodingException if the sequence is not well-formed
+     */
+    private void assertStrict(CharSequence seq) throws DecodingException {
+        final int len = seq.length();
+        int end = len; // exclusive end of the non-padding characters
+        while (end > 0 && seq.charAt(end - 1) == '=') {
+            end--;
+        }
+        final int pad = len - end;
+        if (pad > 2) {
+            throw new DecodingException("Illegal " + getName() + " padding: more than two '=' characters.");
+        }
+        for (int i = 0; i < end; i++) {
+            char c = seq.charAt(i);
+            if (c > IALPHABET_MAX_INDEX || c == '=' || IALPHABET[c] < 0) { // '=' is only legal as trailing padding
+                throw new DecodingException("Illegal " + getName() + " character: '" + c + "'");
+            }
+        }
+        if (end % 4 == 1) { // a single dangling character can never encode a whole byte
+            throw new DecodingException("Illegal " + getName() + " length: " + len);
+        }
+        if (pad > 0 && len % 4 != 0) {
+            throw new DecodingException("Illegal " + getName() + " padding: length " + len +
+                    " is not a multiple of 4.");
+        }
+    }
+
     private int ctoi(char c) {
         int i = c > IALPHABET_MAX_INDEX ? -1 : IALPHABET[c];
         if (i < 0) {
@@ -241,6 +279,10 @@ final class Base64 { //final and package-protected on purpose
         int sLen = seq != null ? seq.length() : 0;
         if (sLen == 0) {
             return new byte[0];
+        }
+
+        if (strict) {
+            assertStrict(seq);
         }
 
         int sIx = 0, eIx = sLen - 1;    // Start and end index after trimming.

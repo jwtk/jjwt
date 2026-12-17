@@ -784,6 +784,29 @@ public interface JwtParserBuilder extends Builder<JwtParser> {
     JwtParserBuilder b64Url(Decoder<InputStream, InputStream> base64UrlDecoder);
 
     /**
+     * Requires every Base64Url-encoded JWT component (header, payload, signature, and JWE parts) to be strictly
+     * well-formed per <a href="https://datatracker.ietf.org/doc/html/rfc4648#section-3.3">RFC 4648, Section
+     * 3.3</a>: a JWT containing any character outside the Base64Url alphabet (other than trailing {@code =} padding)
+     * is rejected with a {@link MalformedJwtException}.
+     *
+     * <p>This is a convenience for {@link #b64Url(Decoder) b64Url} using
+     * {@link io.jsonwebtoken.io.Decoders#BASE64URL_STRICT}. By default (if this method is not called), JJWT's
+     * Base64Url decoder ignores illegal characters at the beginning and end of each encoded component. That leniency
+     * does not weaken signature or authentication tag verification, but it means two different strings can decode
+     * to the same JWT, which can matter if the raw token is also consumed by another, stricter, component or if
+     * tokens are compared or deduplicated as strings. Call this method if you need the parser to agree with such
+     * components.</p>
+     *
+     * <p>Calling this method replaces any decoder previously configured via {@link #b64Url(Decoder)} (and vice
+     * versa: the last call wins).</p>
+     *
+     * @return the parser builder for method chaining.
+     * @see io.jsonwebtoken.io.Decoders#BASE64URL_STRICT
+     * @since JJWT_RELEASE_VERSION
+     */
+    JwtParserBuilder strictBase64Url();
+
+    /**
      * Uses the specified deserializer to convert JSON Strings (UTF-8 byte arrays) into Java Map objects.  This is
      * used by the parser after Base64Url-decoding to convert JWT/JWS/JWT JSON headers and claims into Java Map
      * objects.

@@ -38,4 +38,16 @@ class DecodersTest {
         assertTrue Decoders.BASE64URL.decoder instanceof Base64UrlDecoder
     }
 
+    @Test
+    void testBase64Strict() {
+        assertTrue Decoders.BASE64_STRICT instanceof ExceptionPropagatingDecoder
+        assertTrue Decoders.BASE64_STRICT.decoder instanceof Base64Decoder
+    }
+
+    @Test
+    void testBase64UrlStrict() {
+        assertTrue Decoders.BASE64URL_STRICT instanceof ExceptionPropagatingDecoder
+        assertTrue Decoders.BASE64URL_STRICT.decoder instanceof Base64UrlDecoder
+    }
+
 }
